@@ -397,8 +397,8 @@ function importFromG(){
 renderPeople();renderEv();renderSched();renderPlay();
 window.addEventListener('hashchange',()=>{try{const h=location.hash.slice(1);L=h.startsWith('m-')?dec(h.slice(2)):null}catch(e){L=null}renderPlay();renderSched()});
 
-$('admBtn').hidden=false;
-if(location.hash==='#admin')$('admin').hidden=false;
+function chkAdm(){if(location.hash==='#admin'){S.admin=true;save();$('admin').hidden=false;$('admBtn').textContent='✕ Зохион байгуулагчийн хэсгийг хаах'}$('admBtn').hidden=!S.admin}
+chkAdm();window.addEventListener('hashchange',chkAdm);
 $('admBtn').addEventListener('click',()=>{const a=$('admin');a.hidden=!a.hidden;$('admBtn').textContent=a.hidden?'⚙ Зохион байгуулагч':'✕ Зохион байгуулагчийн хэсгийг хаах';if(!a.hidden){renderLinks();a.scrollIntoView({behavior:'smooth'})}});
 renderDirty();
 }
