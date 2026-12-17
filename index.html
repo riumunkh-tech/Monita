@@ -146,6 +146,15 @@ select{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding
   <p class="hint" style="margin-top:6px">Нэрс, сугалаа зөвхөн энэ компьютерийн энэ хөтөч дээр хадгалагдана — холбоосоо хуулж дуустал хөтчийн түүхээ бүү цэвэрлээрэй. Хэн хэнд таарсныг энд харуулахгүй, учир нь та ч бас оролцогч.</p>
 
   <section class="panel" style="margin-top:16px">
+   <h2>Хэн үр дүнгээ харсан <span class="count" id="seenC"></span></h2>
+   <p class="hint">Хүн холбоосоо нээж «Хэнд бэлэг өгөхөө харах» дарахад энд тоологдоно. Үүний тулд нэг удаа Google Sheets холбох хэрэгтэй (доорх заавар). Холбосны дараа хуулсан холбоосууд л тоологдоно.</p>
+   <div class="row"><input id="apiI" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" aria-label="Google Apps Script хаяг"><button class="ghost" id="apiB" type="button">Холбох</button></div>
+   <div class="bar" style="margin-top:14px"><i id="seenBar"></i></div>
+   <div id="seenL" style="font-size:15px"></div>
+   <div class="row" style="margin-top:12px"><button class="btn" id="scrB" type="button">🖥 Дэлгэцэнд гаргах</button><button class="ghost" id="seenR" type="button">Шинэчлэх</button></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
    <h2>Хувийн холбоосууд <span class="count" id="statC"></span></h2>
    <p class="hint">Холбоос бүрийг хуулж <b>зөвхөн тухайн хүнд</b> Messenger, имэйлээр тусад нь илгээнэ үү. Нэг групп чат руу бүгдийг нь бүү явуулаарай. Холбоосыг нээхэд нэвтрэх шаардлагагүй.</p>
    <div class="bar"><i id="statBar"></i></div>
@@ -200,6 +209,19 @@ select{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 footer{background:var(--pine);color:#cfded5;font-size:14px;padding:22px 0}
 </style>
+<style>
+.scr{position:fixed;inset:0;background:var(--pine);color:#f6f1e7;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4vh 4vw;text-align:center}
+.scr h2{font-size:clamp(28px,4vw,56px)}
+.scr .big{font-family:Rubik;font-weight:700;font-size:clamp(90px,18vw,260px);line-height:1;color:var(--gold);margin:3vh 0 1vh}
+.scr .big small{font-size:.4em;color:#f6f1e7}
+.scr .lbl{font-size:clamp(20px,2.6vw,36px)}
+.scr .sbar{width:min(1000px,90vw);height:28px;border-radius:99px;background:#ffffff22;overflow:hidden;margin:4vh 0 3vh}
+.scr .sbar i{display:block;height:100%;background:var(--red);width:0;transition:width .8s}
+.scr .names{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:1200px;max-height:26vh;overflow:hidden}
+.scr .names span{background:#ffffff1a;border-radius:99px;padding:4px 14px;font-size:clamp(14px,1.4vw,20px)}
+.scr .x{position:absolute;top:16px;right:16px;background:#ffffff1a;color:#fff}
+</style>
+<div class="scr" id="scr" hidden><button class="x" id="scrX" type="button">✕ Хаах</button><h2 id="scrT">Монита</h2><div class="big"><span id="scrN">0</span><small> / <span id="scrM">0</span></small></div><div class="lbl">хүн хэнд бэлэг өгөхөө харлаа 🎁</div><div class="sbar"><i id="scrBar"></i></div><div class="names" id="scrL"></div></div>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="box" id="box"></div></div>
 <footer><div class="wrap row" style="justify-content:space-between;align-items:center"><span>Үр дүнгээ хэнд ч бүү хэлээрэй 🤫</span><button id="admBtn" type="button" hidden style="background:#ffffff1a;color:#cfded5;min-height:36px;font-size:14px">⚙ Зохион байгуулагч</button></div></footer>
 
@@ -254,6 +276,7 @@ function renderPlay(){
 }
 $('pOpen').addEventListener('click',()=>{
  if(!L)return;
+ if(L.u&&/^https:\/\/script\.google(usercontent)?\.com\//.test(L.u))try{fetch(L.u+'?n='+encodeURIComponent(L.g),{mode:'no-cors'}).catch(()=>{})}catch(e){}
  box.innerHTML=`<p style="margin:0">${esc(L.g)}, та бэлэг өгөх хүн:</p><div class="who pop" id="ovT">${esc(L.r)}</div>${L.rr?`<div class="role">${esc(L.rr)}</div>`:''}<div class="meta">${meta(L.e||{})}</div><p class="hint">Энэ нууцаа хэнд ч бүү хэлээрэй 🤫</p><button class="btn" id="cl" style="width:100%">Ойлголоо, хаах</button>`;
  ov.classList.add('on');$('cl').focus();$('cl').onclick=close;
 });
@@ -291,7 +314,7 @@ function linkFor(name){
  let pairs;try{pairs=dec(G.sealed)}catch(e){return ''}
  const r=pairs[name];if(!r)return '';
  const rr=(G.people.find(p=>p.n===r)||{}).r||'';
- return BASE+'#m-'+enc({g:name,r,rr,e:G.ev||{}});
+ return BASE+'#m-'+enc({g:name,r,rr,e:G.ev||{},u:S.api||''});
 }
 function renderLinks(){
  if(!isAdmin)return;
@@ -318,6 +341,32 @@ function endEdit(){editI=null;$('nameI').value='';$('roleI').value='';$('addB').
 $('cancelE').addEventListener('click',endEdit);
 $('dupB').addEventListener('click',()=>{dupOn=true;renderPeople()});
 
+const badP=(a,b)=>a===b||S.ex.some(x=>x.includes(a)&&x.includes(b));
+async function lateAdd(names){
+ let pairs;try{pairs=dec(G.sealed)}catch(e){return}
+ const changed=[];
+ for(const n of names){
+  const c=Object.keys(pairs).filter(g=>!badP(g,n)&&!badP(n,pairs[g]));
+  if(!c.length){$('err').textContent=`${n}-г одоогийн сугалаанд оруулах боломжгүй (хязгаарлалт). «Дахин сугалах» шаардлагатай.`;continue}
+  const sc=g=>S.sent[g]?(SEEN.includes(g)?2:1):0,min=Math.min(...c.map(sc)),pick=c.filter(g=>sc(g)===min);
+  const g=pick[Math.floor(Math.random()*pick.length)];
+  pairs[n]=pairs[g];pairs[g]=n;changed.push(g);
+ }
+ const ok=names.filter(n=>pairs[n]);if(!ok.length)return;
+ const people=G.people.concat(ok.map(n=>({n,r:S.roles[n]||''})));
+ await db.doc('game/state').update({people,sealed:enc(pairs)});
+ changed.forEach(g=>delete S.sent[g]);save();renderLinks();
+ const ch=[...new Set(changed.filter(g=>!ok.includes(g)))];
+ $('okm').textContent=`${ok.join(', ')} сугалаанд нэмэгдлээ. Бусдын үр дүн хэвээрээ. Шинэ хүн(үүд)-д холбоос илгээнэ үү`+(ch.length?`, мөн ${ch.join(', ')}-ийн үр дүн өөрчлөгдсөн тул ${ch.length>1?'тэдэнд':'түүнд'} ШИНЭ холбоос илгээгээрэй (хуучин холбоос нь хуучин хүнийг харуулна).`:'.');
+}
+async function lateRemove(x){
+ let pairs;try{pairs=dec(G.sealed)}catch(e){return}
+ const w=Object.keys(pairs).find(g=>pairs[g]===x),y=pairs[x];
+ delete pairs[x];if(w&&w!==x)pairs[w]=y;
+ await db.doc('game/state').update({people:G.people.filter(p=>p.n!==x),sealed:enc(pairs)});
+ delete S.sent[x];if(w)delete S.sent[w];save();renderLinks();
+ $('okm').textContent=`${x} сугалаанаас хасагдлаа.`+(w&&w!==x?` ${w}-ийн үр дүн өөрчлөгдсөн тул түүнд ШИНЭ холбоос илгээнэ үү.`:'');
+}
 async function syncRename(old,n,r){
  if(!db||!G||!G.sealed||!G.people.some(p=>p.n===old))return;
  let pairs;try{pairs=dec(G.sealed)}catch(e){return}
@@ -343,12 +392,13 @@ $('addF').addEventListener('submit',e=>{
  }
  const role0=$('roleI').value.trim();
  const items=$('nameI').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
- let dup=[];
- for(const it of items){const m=it.split(/\s+[-–—\/]\s+/);const n=m[0].trim().replace(/\s+/g,' '),r=(m[1]||(items.length===1?role0:'')).trim();if(!n)continue;if(S.people.some(p=>p.toLowerCase()===n.toLowerCase()))dup.push(n);else{S.people.push(n);if(r)S.roles[n]=r}}
+ let dup=[],added=[];
+ for(const it of items){const m=it.split(/\s+[-–—\/]\s+/);const n=m[0].trim().replace(/\s+/g,' '),r=(m[1]||(items.length===1?role0:'')).trim();if(!n)continue;if(S.people.some(p=>p.toLowerCase()===n.toLowerCase()))dup.push(n);else{S.people.push(n);added.push(n);if(r)S.roles[n]=r}}
  $('err').textContent=dup.length?`Давхардсан нэр: ${dup.join(', ')}`:'';
  $('nameI').value='';$('roleI').value='';$('nameI').focus();save();renderPeople();
+ if(G&&G.sealed&&added.length)lateAdd(added);
 });
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.e!==undefined){startEdit(+b.dataset.e);return}endEdit();const p=S.people[b.dataset.i];S.people.splice(b.dataset.i,1);delete S.roles[p];S.ex=S.ex.filter(x=>!x.includes(p));save();renderPeople()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.e!==undefined){startEdit(+b.dataset.e);return}endEdit();const p=S.people[b.dataset.i];S.people.splice(b.dataset.i,1);delete S.roles[p];S.ex=S.ex.filter(x=>!x.includes(p));save();renderPeople();if(G&&G.sealed&&G.people.some(x=>x.n===p))lateRemove(p)});
 $('exAdd').addEventListener('click',()=>{const a=$('exA').value,b=$('exB').value;if(!a||!b||a===b){$('err').textContent='Хоёр өөр хүн сонгоно уу.';return}if(S.ex.some(x=>x.includes(a)&&x.includes(b)))return;S.ex.push([a,b]);$('err').textContent='';save();renderPeople()});
 $('exList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ex.splice(b.dataset.i,1);save();renderPeople()});
 for(const id in EVK)$(id).addEventListener('input',e=>{S.ev[EVK[id]]=e.target.value;save();if(!G&&!L)renderSched()});
@@ -399,6 +449,28 @@ window.addEventListener('hashchange',()=>{try{const h=location.hash.slice(1);L=h
 
 function chkAdm(){if(location.hash==='#admin'){S.admin=true;save();$('admin').hidden=false;$('admBtn').textContent='✕ Зохион байгуулагчийн хэсгийг хаах'}$('admBtn').hidden=!S.admin}
 chkAdm();window.addEventListener('hashchange',chkAdm);
+let SEEN=[],seenT=null;
+const okApi=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+$('apiI').value=S.api||'';
+async function loadSeen(){
+ if(!S.api)return renderSeen('Google Sheets холбогдоогүй байна.');
+ try{const r=await fetch(S.api+'?t='+Date.now());const j=await r.json();SEEN=Array.isArray(j.names)?j.names.map(String):[];renderSeen('')}
+ catch(e){renderSeen('Мэдээлэл татаж чадсангүй. Хаяг зөв эсэх, «Anyone» эрхтэй deploy хийсэн эсэхийг шалгана уу.')}
+}
+function renderSeen(msg){
+ const P=(G&&G.people)||[];const seen=P.filter(p=>SEEN.includes(p.n));const n=seen.length,m=P.length;
+ $('seenC').textContent=S.api?`· ${n}/${m}`:'';
+ $('seenBar').style.width=(m?n/m*100:0)+'%';
+ const left=P.filter(p=>!SEEN.includes(p.n)).map(p=>p.n);
+ $('seenL').innerHTML=msg?`<span style="color:var(--red)">${esc(msg)}</span>`:(m?`<b>${n}</b> хүн харсан, <b>${m-n}</b> хүн хүлээгдэж байна.${left.length&&left.length<=60?`<br><span style="color:var(--mute)">Хараахан хараагүй: ${left.map(esc).join(', ')}</span>`:''}`:'');
+ $('scrT').textContent=(G&&G.ev&&G.ev.n)||'Монита';$('scrN').textContent=n;$('scrM').textContent=m;$('scrBar').style.width=(m?n/m*100:0)+'%';
+ $('scrL').innerHTML=seen.slice(-40).map(p=>`<span>${esc(p.n)}</span>`).join('');
+}
+$('apiB').addEventListener('click',()=>{const u=$('apiI').value.trim();if(u&&!okApi(u)){renderSeen('Хаяг «https://script.google.com/macros/s/…/exec» хэлбэртэй байх ёстой.');return}S.api=u;save();renderLinks();loadSeen();if(u)$('okm').textContent='Google Sheets холбогдлоо. Одооноос хуулсан холбоосууд тоологдоно.'});
+$('seenR').addEventListener('click',loadSeen);
+$('scrB').addEventListener('click',()=>{$('scr').hidden=false;loadSeen();clearInterval(seenT);seenT=setInterval(loadSeen,10000);try{$('scr').requestFullscreen&&$('scr').requestFullscreen()}catch(e){}});
+$('scrX').addEventListener('click',()=>{$('scr').hidden=true;clearInterval(seenT);try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}});
+if(S.admin&&S.api)loadSeen();
 $('admBtn').addEventListener('click',()=>{const a=$('admin');a.hidden=!a.hidden;$('admBtn').textContent=a.hidden?'⚙ Зохион байгуулагч':'✕ Зохион байгуулагчийн хэсгийг хаах';if(!a.hidden){renderLinks();a.scrollIntoView({behavior:'smooth'})}});
 renderDirty();
 }
