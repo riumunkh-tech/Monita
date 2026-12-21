@@ -231,7 +231,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='monita-v1';
 const BASE=location.href.split('#')[0];
-const DEF={n:'Төмөр Хас ХХК-ийн шинэ жилийн Монита',b:'20000',d:'2026-12-21',d2:'2026-12-23',d3:'2026-12-25',m:'12-р сарын 25-нд оффис дээр хамтдаа шинэ жилээ тэмдэглэцгээе!'};
+const DEF={n:'Төмөр Хас ХХК-ийн шинэ жилийн Монита',b:'20000',d:'2026-12-21',d2:'2026-12-23',d3:'2026-12-25',m:'12-р сарын 25-нд 18:30c оффис дээр хамтдаа хэн миний монита байснаа мэдэцгээе!'};
+const API='https://script.google.com/macros/s/AKfycbyFb23EqCC5N-AogOuevxqy__CIsvK0Zj03jhssPWSKFjMbPXTvgbFdJ0_w7X8_84Lm/exec';
 let S={people:[],ex:[],ev:{...DEF},roles:{},sent:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.people))S=Object.assign(S,s)}catch(e){}
 for(const k in DEF)if(!S.ev[k])S.ev[k]=DEF[k];
@@ -257,7 +258,12 @@ function meta(ev){
 let G=S.game||null,isAdmin=true,L=null;
 function onG(){renderDirty();renderLinks();if(!L)renderSched()}
 const db={doc:()=>({set:async o=>{G=o;S.game=o;save();onG()},update:async o=>{G={...G,...o};S.game=G;save();onG()}})};
-try{const h=location.hash.slice(1);if(h.startsWith('m-'))L=dec(h.slice(2))}catch(e){L=null}
+const b64e=u8=>btoa(String.fromCharCode(...u8)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+const encS=(g,r,rr)=>'k'+b64e(new TextEncoder().encode([g,r,rr].join('\n')).map((x,i)=>x^XK[i%XK.length]));
+const decS=t=>{const a=new TextDecoder().decode(b64d(t).map((x,i)=>x^XK[i%XK.length])).split('\n');if(a.length<2||!a[0]||!a[1])throw 0;return {g:a[0],r:a[1],rr:a[2]||'',e:{...DEF,...(S.game&&S.game.ev||{})},u:API}};
+const parseH=()=>{const h=location.hash.slice(1);try{return h.startsWith('m-')?dec(h.slice(2)):/^k[\w-]{6,}$/.test(h)?decS(h.slice(1)):null}catch(e){return null}};
+L=parseH();
 const evNow=()=>(L&&L.e)||(G&&G.ev)||S.ev;
 function renderSched(){
  const ev=evNow();
@@ -272,7 +278,7 @@ ov.addEventListener('click',e=>{if(e.target===ov)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
 function renderPlay(){
  if(L&&L.g&&L.r){$('pMsg').hidden=true;$('pHi').hidden=false;$('pMe').textContent=L.g}
- else{$('pMsg').hidden=false;$('pHi').hidden=true;if(location.hash.startsWith('#m-'))$('pMsg').textContent='Холбоос буруу эсвэл дутуу хуулагдсан байна. Зохион байгуулагчаас дахин авна уу.'}
+ else{$('pMsg').hidden=false;$('pHi').hidden=true;if(/^#(m-|k)/.test(location.hash))$('pMsg').textContent='Холбоос буруу эсвэл дутуу хуулагдсан байна. Зохион байгуулагчаас дахин авна уу.'}
 }
 $('pOpen').addEventListener('click',()=>{
  if(!L)return;
@@ -314,7 +320,7 @@ function linkFor(name){
  let pairs;try{pairs=dec(G.sealed)}catch(e){return ''}
  const r=pairs[name];if(!r)return '';
  const rr=(G.people.find(p=>p.n===r)||{}).r||'';
- return BASE+'#m-'+enc({g:name,r,rr,e:G.ev||{},u:S.api||''});
+ return BASE+'#'+encS(name,r,rr);
 }
 function renderLinks(){
  if(!isAdmin)return;
@@ -445,7 +451,7 @@ function importFromG(){
 }
 
 renderPeople();renderEv();renderSched();renderPlay();
-window.addEventListener('hashchange',()=>{try{const h=location.hash.slice(1);L=h.startsWith('m-')?dec(h.slice(2)):null}catch(e){L=null}renderPlay();renderSched()});
+window.addEventListener('hashchange',()=>{L=parseH();renderPlay();renderSched()});
 
 function chkAdm(){if(location.hash==='#admin'){S.admin=true;save();$('admin').hidden=false;$('admBtn').textContent='✕ Зохион байгуулагчийн хэсгийг хаах'}$('admBtn').hidden=!S.admin}
 chkAdm();window.addEventListener('hashchange',chkAdm);
